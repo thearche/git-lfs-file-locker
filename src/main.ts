@@ -5,7 +5,7 @@ import vscode from 'vscode';
 import { GitLfsDecorationProvider } from './decorationProvider';
 import { LockManager } from './lockManager';
 import { LfsLocksTreeDataProvider, LfsLockTreeItem } from './treeDataProvider';
-import { combinePaths, getBasename, getRelativePath, getUrisForCommand, getWorkspacePath } from './utils';
+import { combinePaths, getBasename, getRelativePath, getUrisForCommand, getWorkspacePath, isGitWorkTree } from './utils';
 import { fetchLocksAndUpdateWebview, showLocks } from './webView';
 
 const exec = promisify(cp.exec);
@@ -144,6 +144,17 @@ async function executeLfsCommand(command: string, fileUri?: vscode.Uri, lockId?:
 
     if (!workspacePath) {
         vscode.window.showErrorMessage('File is not part of a workspace. Cannot determine Git LFS context.');
+        return;
+    }
+
+    try {
+        if (!await isGitWorkTree(workspacePath)) {
+            vscode.window.showErrorMessage('Workspace folder is not inside a Git working tree.');
+            return;
+        }
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        vscode.window.showErrorMessage(`Could not check Git repository: ${message}`);
         return;
     }
 

@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { combinePaths } from './utils';
+import { combinePaths, isGitWorkTree } from './utils';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 
@@ -42,6 +42,11 @@ export class LockManager {
         const workspaceFolders = vscode.workspace.workspaceFolders;
         if (!workspaceFolders) return;
         const rootPath = workspaceFolders[0].uri.fsPath;
+
+        if(!await isGitWorkTree(rootPath)) {
+            console.warn('Not a Git work tree. Skipping LFS lock refresh.');
+            return;
+        }
 
         try {
             const { stdout } = await execAsync('git lfs locks --json', { cwd: rootPath });
