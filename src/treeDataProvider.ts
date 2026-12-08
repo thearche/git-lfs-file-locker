@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { getWorkspacePath } from './utils';
+import { getWorkspacePath, isGitWorkTree } from './utils';
 import * as path from 'path';
 import * as cp from 'child_process';
 import { promisify } from 'util';
@@ -69,6 +69,12 @@ export class LfsLocksTreeDataProvider implements vscode.TreeDataProvider<LfsLock
         }
 
         try {
+            if (!await isGitWorkTree(workspacePath)) {
+                const item = new vscode.TreeItem("Not a Git work tree. No LFS locks available.");
+                item.iconPath = new vscode.ThemeIcon('warning');
+                return [item as LfsLockTreeItem];
+            }
+            
             const { stdout } = await exec('git lfs locks --json', { cwd: workspacePath });
 
             if (!stdout || stdout.trim() === '') {

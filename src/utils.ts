@@ -1,6 +1,18 @@
 // src/utils.ts
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { exec } from 'child_process';
+import { promisify } from 'util';
+
+export async function isGitWorkTree(workspacePath: string): Promise<boolean> {
+    try {
+        const { stdout } = await promisify(exec)('git rev-parse --is-inside-work-tree', { cwd: workspacePath });
+        const result = stdout.trim() === "true";
+        return result;
+    } catch (error: unknown) {
+        throw error;
+    }
+}
 
 /**
  * Gibt den letzten Teil eines Pfades zurück, der der Dateiname oder der letzte Ordnername ist.

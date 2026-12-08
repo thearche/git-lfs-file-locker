@@ -1,14 +1,18 @@
 import vscode from 'vscode';
 import cp from 'child_process';
-import path from 'path';
 import { promisify } from 'util';
-import { getWorkspacePath, getNonce, combinePaths } from './utils';
+import { getWorkspacePath, getNonce, combinePaths, isGitWorkTree } from './utils';
 import { LfsLock } from './lockManager';
 
 export async function fetchLocksAndUpdateWebview(webview: vscode.Webview, exec = promisify(cp.exec)) {
     const workspacePath = getWorkspacePath();
     if (!workspacePath) {
         webview.postMessage({ command: 'error', message: 'Please open a folder or workspace.' });
+        return;
+    }
+
+    if (!await isGitWorkTree(workspacePath)) {
+        webview.postMessage({ command: 'error', message: 'Not a Git work tree. No LFS locks available.' });
         return;
     }
 
